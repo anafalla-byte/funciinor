@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Científica: Rescate del Laboratorio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap');
+
+        :root {
+            --primary: #00d4ff;
+            --secondary: #0055ff;
+            --accent: #00ff88;
+            --danger: #ff4d4d;
+            --bg-dark: #0a0e17;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-dark);
+            color: white;
+            margin: 0;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 2px 2px, rgba(255,255,255,0.05) 1px, transparent 0);
+            background-size: 40px 40px;
+        }
+
+        h1, h2, h3, .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+        }
+
+        .btn-sci {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: 2px solid var(--primary);
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--primary);
+            font-weight: bold;
+            padding: 1rem 2rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+
+        .btn-sci:hover {
+            background: var(--primary);
+            color: var(--bg-dark);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        .card-edu {
+            transition: transform 0.3s ease;
+        }
+
+        .card-edu:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .drop-zone {
+            min-height: 100px;
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 0.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .draggable {
+            background: var(--secondary);
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: grab;
+            user-select: none;
+            font-weight: bold;
+        }
+
+        .draggable:active {
+            cursor: grabbing;
+        }
+
+        /* Animaciones */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .hidden-screen {
+            display: none !important;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary), var(--accent));
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- UI: HUD Superior -->
+    <div id="hud" class="fixed top-0 left-0 w-full p-4 z-50 flex justify-between items-center glass-panel hidden-screen">
+        <div class="flex items-center gap-4">
+            <span class="text-xs text-gray-400 uppercase">Nivel</span>
+            <span id="level-display" class="text-xl font-orbitron text-primary">1</span>
+        </div>
+        <div class="flex-1 mx-8 max-w-md">
+            <div class="w-full bg-gray-800 h-3 rounded-full overflow-hidden">
+                <div id="progress-bar" class="progress-bar-fill" style="width: 0%"></div>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="text-xs text-gray-400 uppercase">Puntos</span>
+            <span id="score-display" class="text-xl font-orbitron text-accent">0</span>
+        </div>
+    </div>
+
+    <!-- PANTALLA: MENÚ PRINCIPAL -->
+    <section id="screen-menu" class="min-h-screen flex flex-col items-center justify-center p-6 animate-fade">
+        <div class="text-center mb-12">
+            <h1 class="text-4xl md:text-6xl mb-2 text-primary drop-shadow-[0_0_15px_rgba(0,212,255,0.5)]">Misión Científica</h1>
+            <h2 class="text-xl md:text-2xl text-accent opacity-80">Rescate del Laboratorio</h2>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl">
+            <button onclick="startGame()" class="btn-sci text-xl">INICIAR MISIÓN</button>
+            <button onclick="showScreen('screen-study')" class="btn-sci text-xl">ZONA DE ESTUDIO</button>
+            <button onclick="showScreen('screen-levels')" class="btn-sci text-xl">NIVELES</button>
+            <button onclick="showScoreboard()" class="btn-sci text-xl">PUNTAJE</button>
+        </div>
+
+        <div class="mt-12 max-w-xl text-center text-gray-400 glass-panel p-4 italic">
+            "El laboratorio central ha perdido su base de datos. Solo un experto en química inorgánica podrá restaurar los registros."
+        </div>
+    </section>
+
+    <!-- PANTALLA: ZONA DE ESTUDIO -->
+    <section id="screen-study" class="min-h-screen p-6 pt-24 hidden-screen animate-fade">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-3xl text-primary">Zona de Estudio</h2>
+            <button onclick="showScreen('screen-menu')" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Volver al Menú</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <!-- Óxidos -->
+            <div class="glass-panel p-6 border-l-4 border-orange-500 card-edu">
+                <h3 class="text-orange-500 text-xl mb-3">Óxidos</h3>
+                <p class="text-sm text-gray-300 mb-4">Compuestos binarios formados por la combinación de un elemento con el oxígeno.</p>
+                <div class="bg-black/30 p-2 rounded mb-3 text-center font-mono text-accent">Elemento + O<sup>-2</sup></div>
+                <ul class="text-xs space-y-1 text-gray-400">
+                    <li>• Fe<sub>2</sub>O<sub>3</sub> (Óxido férrico)</li>
+                    <li>• CO<sub>2</sub> (Dióxido de carbono)</li>
+                </ul>
+            </div>
+            <!-- Ácidos -->
+            <div class="glass-panel p-6 border-l-4 border-red-500 card-edu">
+                <h3 class="text-red-500 text-xl mb-3">Ácidos</h3>
+                <p class="text-sm text-gray-300 mb-4">Sustancias que liberan iones de hidrógeno (H<sup>+</sup>) en solución acuosa.</p>
+                <div class="bg-black/30 p-2 rounded mb-3 text-center font-mono text-accent">H + No Metal (+ O)</div>
+                <ul class="text-xs space-y-1 text-gray-400">
+                    <li>• HCl (Ácido clorhídrico)</li>
+                    <li>• H<sub>2</sub>SO<sub>4</sub> (Ácido sulfúrico)</li>
+                </ul>
+            </div>
+            <!-- Bases -->
+            <div class="glass-panel p-6 border-l-4 border-blue-500 card-edu">
+                <h3 class="text-blue-500 text-xl mb-3">Bases</h3>
+                <p class="text-sm text-gray-300 mb-4">Llamados hidróxidos, presentan el grupo funcional hidroxilo (OH<sup>-</sup>).</p>
+                <div class="bg-black/30 p-2 rounded mb-3 text-center font-mono text-accent">Metal + (OH)<sup>-1</sup></div>
+                <ul class="text-xs space-y-1 text-gray-400">
+                    <li>• NaOH (Hidróxido de sodio)</li>
+                    <li>• Ca(OH)<sub>2</sub> (Hidróxido de calcio)</li>
+                </ul>
+            </div>
+            <!-- Sales -->
+            <div class="glass-panel p-6 border-l-4 border-green-500 card-edu">
+                <h3 class="text-green-500 text-xl mb-3">Sales</h3>
+                <p class="text-sm text-gray-300 mb-4">Producto de la reacción entre un ácido y una base (neutralización).</p>
+                <div class="bg-black/30 p-2 rounded mb-3 text-center font-mono text-accent">Metal + No Metal (+ O)</div>
+                <ul class="text-xs space-y-1 text-gray-400">
+                    <li>• NaCl (Cloruro de sodio)</li>
+                    <li>• CaCO<sub>3</sub> (Carbonato de calcio)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Tabla Comparativa -->
+        <div class="glass-panel overflow-x-auto p-6">
+            <h3 class="text-center mb-6 text-accent">Tabla Comparativa de Funciones</h3>
+            <table class="w-full text-left text-sm">
+                <thead class="bg-white/10">
+                    <tr>
+                        <th class="p-3">Función</th>
+                        <th class="p-3">Grupo Funcional</th>
+                        <th class="p-3">Ejemplo</th>
+                        <th class="p-3">Clave de Reconocimiento</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    <tr>
+                        <td class="p-3">Óxido</td>
+                        <td class="p-3">O<sup>-2</sup></td>
+                        <td class="p-3">MgO</td>
+                        <td class="p-3">Termina en Oxígeno (binario)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-3">Ácido</td>
+                        <td class="p-3">H<sup>+</sup></td>
+                        <td class="p-3">HNO<sub>3</sub></td>
+                        <td class="p-3">Comienza con Hidrógeno (H)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-3">Hidróxido</td>
+                        <td class="p-3">OH<sup>-1</sup></td>
+                        <td class="p-3">KOH</td>
+                        <td class="p-3">Termina en el grupo (OH)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-3">Sal</td>
+                        <td class="p-3">M + NM</td>
+                        <td class="p-3">KBr</td>
+                        <td class="p-3">Metal unido a No Metal</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- PANTALLA: SELECCIÓN DE NIVELES -->
+    <section id="screen-levels" class="min-h-screen p-6 pt-24 hidden-screen animate-fade">
+        <h2 class="text-3xl text-primary text-center mb-12">Mapa de Niveles</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
+            <div class="glass-panel p-6 text-center border-t-4 border-primary">
+                <div class="text-4xl mb-4">1</div>
+                <h3 class="mb-4">Óxidos</h3>
+                <button onclick="startLevel(1)" class="btn-sci w-full">Jugar</button>
+            </div>
+            <div id="lock-2" class="glass-panel p-6 text-center opacity-50 border-t-4 border-gray-500">
+                <div class="text-4xl mb-4">2</div>
+                <h3 class="mb-4">Ácidos</h3>
+                <button id="btn-2" onclick="startLevel(2)" class="bg-gray-800 text-gray-500 px-4 py-2 rounded cursor-not-allowed" disabled>Bloqueado</button>
+            </div>
+            <div id="lock-3" class="glass-panel p-6 text-center opacity-50 border-t-4 border-gray-500">
+                <div class="text-4xl mb-4">3</div>
+                <h3 class="mb-4">Bases</h3>
+                <button id="btn-3" onclick="startLevel(3)" class="bg-gray-800 text-gray-500 px-4 py-2 rounded cursor-not-allowed" disabled>Bloqueado</button>
+            </div>
+            <div id="lock-4" class="glass-panel p-6 text-center opacity-50 border-t-4 border-gray-500">
+                <div class="text-4xl mb-4">4</div>
+                <h3 class="mb-4">Misión Final</h3>
+                <button id="btn-4" onclick="startLevel(4)" class="bg-gray-800 text-gray-500 px-4 py-2 rounded cursor-not-allowed" disabled>Bloqueado</button>
+            </div>
+        </div>
+        <div class="text-center mt-12">
+            <button onclick="showScreen('screen-menu')" class="btn-sci">Volver al Menú</button>
+        </div>
+    </section>
+
+    <!-- CONTENEDOR DE JUEGO (Dinámico) -->
+    <section id="screen-game" class="min-h-screen p-6 pt-28 hidden-screen animate-fade">
+        <div id="game-container" class="max-w-4xl mx-auto glass-panel p-8">
+            <!-- El contenido de los niveles se inyecta aquí -->
+        </div>
+    </section>
+
+    <!-- PANEL FINAL -->
+    <section id="screen-final" class="min-h-screen flex items-center justify-center p-6 hidden-screen animate-fade">
+        <div class="glass-panel p-12 text-center max-w-2xl border-2 border-accent">
+            <h2 class="text-4xl text-accent mb-6">¡MISIÓN COMPLETADA!</h2>
+            <div class="text-6xl mb-6">🏆</div>
+            <p class="text-xl mb-8 text-gray-300">Has recuperado todos los datos del laboratorio. Ahora eres un experto en funciones químicas inorgánicas.</p>
+            <div class="text-2xl font-orbitron text-primary mb-8">Puntaje Total: <span id="final-score">0</span></div>
+            <button onclick="location.reload()" class="btn-sci">Reiniciar Juego</button>
+        </div>
+    </section>
+
+    <!-- NOTIFICACIÓN DE FEEDBACK -->
+    <div id="feedback" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 p-4 rounded-lg shadow-xl font-bold hidden-screen z-[100] transition-all">
+        <span id="feedback-text"></span>
+    </div>
+
+    <script>
+        // --- ESTADO DEL JUEGO ---
+        let gameState = {
+            currentLevel: 1,
+            score: 0,
+            completedLevels: [false, false, false, false, false],
+            history: []
+        };
+
+        // --- DATOS DE LOS NIVELES ---
+        const levelData = {
+            1: {
+                title: "Nivel 1: Clasificación de Óxidos",
+                desc: "Haz clic solo en los compuestos que sean ÓXIDOS.",
+                compounds: [
+                    { name: "Na2O", isCorrect: true, type: "Óxido" },
+                    { name: "HCl", isCorrect: false, type: "Ácido" },
+                    { name: "CO2", isCorrect: true, type: "Óxido" },
+                    { name: "NaOH", isCorrect: false, type: "Base" },
+                    { name: "Fe2O3", isCorrect: true, type: "Óxido" },
+                    { name: "H2O", isCorrect: true, type: "Óxido" },
+                    { name: "NaCl", isCorrect: false, type: "Sal" },
+                    { name: "CaO", isCorrect: true, type: "Óxido" },
+                    { name: "K2O", isCorrect: true, type: "Óxido" },
+                    { name: "HNO3", isCorrect: false, type: "Ácido" }
+                ],
+                goal: 6
+            },
+            2: {
+                title: "Nivel 2: Identificador de Ácidos",
+                desc: "Selecciona el Ácido correcto para neutralizar el compuesto base.",
+                questions: [
+                    { formula: "H2SO4", options: ["Ácido", "Base", "Sal"], correct: "Ácido" },
+                    { formula: "Ca(OH)2", options: ["Sal", "Ácido", "Base"], correct: "Base" }, // Distractor
+                    { formula: "H3PO4", options: ["Óxido", "Ácido", "Base"], correct: "Ácido" },
+                    { formula: "HF", options: ["Ácido", "Sal", "Óxido"], correct: "Ácido" },
+                    { formula: "KOH", options: ["Ácido", "Base", "Sal"], correct: "Base" }, // Distractor
+                    { formula: "HClO4", options: ["Sal", "Óxido", "Ácido"], correct: "Ácido" }
+                ],
+                goal: 4
+            },
+            3: {
+                title: "Nivel 3: Laboratorio de Bases (Drag & Drop)",
+                desc: "Arrastra los compuestos a la caja de HIDRÓXIDOS.",
+                items: ["Mg(OH)2", "LiOH", "Al(OH)3", "H2S", "K2SO4", "Fe(OH)2", "Ba(OH)2", "NaBr"]
+            },
+            4: {
+                title: "Nivel 4: Examen de Expertos",
+                questions: [
+                    { q: "¿Cuál es el grupo funcional de los hidróxidos?", a: ["O(-2)", "H(+1)", "OH(-1)", "SO4"], c: 2 },
+                    { q: "El compuesto H2SO4 se clasifica como:", a: ["Sal", "Ácido", "Base", "Óxido"], c: 1 },
+                    { q: "La combinación de un Metal + Oxígeno produce:", a: ["Óxido Ácido", "Sal", "Óxido Básico", "Hidruro"], c: 2 },
+                    { q: "El NaCl (Sal de mesa) es una:", a: ["Sal haloidea", "Oxisal", "Base", "Ácido"], c: 0 },
+                    { q: "Los ácidos oxácidos contienen obligatoriamente:", a: ["Metal", "Azufre", "Oxígeno", "Nitrógeno"], c: 2 },
+                    { q: "¿Qué se produce al reaccionar HCl + NaOH?", a: ["H2O + NaCl", "H2 + Cl", "NaO + HCl", "Solo Sal"], c: 0 },
+                    { q: "Fórmula del Hidróxido de Sodio:", a: ["NaO", "NaOH", "HNa", "NaH"], c: 1 },
+                    { q: "Compuesto binario con Oxígeno y No Metal:", a: ["Óxido Básico", "Anhidrido/Óxido Ácido", "Sal binaria", "Ácido"], c: 1 },
+                    { q: "Prefijo que indica el mayor estado de oxidación:", a: ["Hipo-", "-oso", "-ico", "Per- -ico"], c: 3 },
+                    { q: "Función química del CaCO3:", a: ["Ácido", "Base", "Sal (Oxisal)", "Óxido"], c: 2 }
+                ]
+            }
+        };
+
+        // --- SISTEMA DE NAVEGACIÓN ---
+        function showScreen(screenId) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden-screen'));
+            document.getElementById(screenId).classList.remove('hidden-screen');
+            
+            // Mostrar HUD solo en juego
+            if (screenId === 'screen-game') {
+                document.getElementById('hud').classList.remove('hidden-screen');
+            } else if (screenId === 'screen-menu' || screenId === 'screen-study' || screenId === 'screen-levels' || screenId === 'screen-final') {
+                document.getElementById('hud').classList.add('hidden-screen');
+            }
+        }
+
+        // --- LÓGICA DEL JUEGO ---
+        function startGame() {
+            startLevel(1);
+        }
+
+        function updateHUD() {
+            document.getElementById('level-display').innerText = gameState.currentLevel;
+            document.getElementById('score-display').innerText = gameState.score;
+            let progress = (gameState.currentLevel / 4) * 100;
+            document.getElementById('progress-bar').style.width = progress + "%";
+        }
+
+        function showFeedback(msg, isCorrect) {
+            const fb = document.getElementById('feedback');
+            const txt = document.getElementById('feedback-text');
+            txt.innerText = msg;
+            fb.className = `fixed bottom-10 left-1/2 transform -translate-x-1/2 p-4 rounded-lg shadow-xl font-bold z-[100] transition-all ${isCorrect ? 'bg-green-600' : 'bg-red-600'}`;
+            fb.classList.remove('hidden-screen');
+            setTimeout(() => fb.classList.add('hidden-screen'), 2000);
+        }
+
+        function startLevel(lvl) {
+            gameState.currentLevel = lvl;
+            updateHUD();
+            showScreen('screen-game');
+            renderLevel();
+        }
+
+        function renderLevel() {
+            const container = document.getElementById('game-container');
+            container.innerHTML = "";
+            const data = levelData[gameState.currentLevel];
+
+            const header = `
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl text-accent mb-2">${data.title}</h2>
+                    <p class="text-gray-400">${data.desc}</p>
+                </div>
+            `;
+            container.innerHTML = header;
+
+            if (gameState.currentLevel === 1) {
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-2 md:grid-cols-5 gap-4";
+                let count = 0;
+                data.compounds.forEach(comp => {
+                    const btn = document.createElement('button');
+                    btn.className = "bg-white/10 hover:bg-primary/20 p-4 rounded border border-white/10 font-bold text-lg transition-all";
+                    btn.innerHTML = comp.name.replace(/(\d+)/g, "<sub>$1</sub>");
+                    btn.onclick = () => {
+                        if (comp.isCorrect) {
+                            btn.className = "bg-green-600 p-4 rounded border border-green-400 font-bold text-lg pointer-events-none animate-pulse";
+                            gameState.score += 50;
+                            count++;
+                            showFeedback("¡Excelente! Has identificado correctamente el óxido.", true);
+                            if (count >= data.goal) nextLevelPrompt();
+                        } else {
+                            btn.className = "bg-red-600 p-4 rounded border border-red-400 font-bold text-lg opacity-50 pointer-events-none";
+                            gameState.score -= 20;
+                            showFeedback("Intenta nuevamente. Observa la fórmula, busca el Oxígeno al final.", false);
+                        }
+                        updateHUD();
+                    };
+                    grid.appendChild(btn);
+                });
+                container.appendChild(grid);
+
+            } else if (gameState.currentLevel === 2) {
+                let qIndex = 0;
+                const renderQuestion = () => {
+                    if (qIndex >= data.questions.length) {
+                        nextLevelPrompt();
+                        return;
+                    }
+                    const q = data.questions[qIndex];
+                    const qDiv = document.createElement('div');
+                    qDiv.className = "text-center animate-fade";
+                    qDiv.innerHTML = `
+                        <div class="text-5xl mb-8 font-mono">${q.formula.replace(/(\d+)/g, "<sub>$1</sub>")}</div>
+                        <div class="flex flex-col gap-4 max-w-xs mx-auto">
+                            ${q.options.map(opt => `<button class="btn-sci" onclick="checkL2('${opt}', '${q.correct}')">${opt}</button>`).join('')}
+                        </div>
+                    `;
+                    container.innerHTML = header;
+                    container.appendChild(qDiv);
+                };
+
+                window.checkL2 = (chosen, correct) => {
+                    if (chosen === correct) {
+                        gameState.score += 100;
+                        showFeedback("¡Correcto! Los ácidos inician con Hidrógeno (H).", true);
+                        qIndex++;
+                        setTimeout(renderQuestion, 1000);
+                    } else {
+                        gameState.score -= 30;
+                        showFeedback("Incorrecto. Mira el inicio de la fórmula.", false);
+                    }
+                    updateHUD();
+                };
+                renderQuestion();
+
+            } else if (gameState.currentLevel === 3) {
+                const gameArea = document.createElement('div');
+                gameArea.className = "flex flex-col gap-8";
+                gameArea.innerHTML = `
+                    <div id="pool" class="drop-zone bg-black/20" ondrop="drop(event)" ondragover="allowDrop(event)">
+                        ${data.items.map(item => `<div id="${item}" class="draggable" draggable="true" ondragstart="drag(event)">${item.replace(/(\d+)/g, "<sub>$1</sub>")}</div>`).join('')}
+                    </div>
+                    <div class="text-center font-bold text-blue-400">HIDRÓXIDOS (OH)</div>
+                    <div id="target" class="drop-zone border-blue-500 bg-blue-500/10" ondrop="drop(event)" ondragover="allowDrop(event)">
+                    </div>
+                `;
+                container.appendChild(gameArea);
+
+                let correctCount = 0;
+                window.allowDrop = (ev) => ev.preventDefault();
+                window.drag = (ev) => ev.dataTransfer.setData("text", ev.target.id);
+                window.drop = (ev) => {
+                    ev.preventDefault();
+                    let id = ev.dataTransfer.getData("text");
+                    let el = document.getElementById(id);
+                    if (ev.target.id === "target") {
+                        if (id.includes("(OH)")) {
+                            ev.target.appendChild(el);
+                            gameState.score += 150;
+                            correctCount++;
+                            showFeedback("¡Perfecto! Los hidróxidos terminan en (OH).", true);
+                            if (correctCount === 5) setTimeout(nextLevelPrompt, 1500);
+                        } else {
+                            showFeedback("Ese compuesto no es un Hidróxido.", false);
+                        }
+                    } else if (ev.target.id === "pool") {
+                        ev.target.appendChild(el);
+                    }
+                    updateHUD();
+                };
+
+            } else if (gameState.currentLevel === 4) {
+                let qIdx = 0;
+                const showQuiz = () => {
+                    if (qIdx >= data.questions.length) {
+                        finishGame();
+                        return;
+                    }
+                    const q = data.questions[qIdx];
+                    container.innerHTML = header + `
+                        <div class="mb-6 text-xl text-center">${qIdx + 1}. ${q.q}</div>
+                        <div class="grid grid-cols-1 gap-3">
+                            ${q.a.map((opt, i) => `<button onclick="checkL4(${i}, ${q.c})" class="p-3 bg-white/5 border border-white/20 hover:bg-primary/20 rounded text-left transition-all">${opt}</button>`).join('')}
+                        </div>
+                    `;
+                };
+                window.checkL4 = (idx, correct) => {
+                    if (idx === correct) {
+                        gameState.score += 200;
+                        showFeedback("¡Excelente!", true);
+                        qIdx++;
+                        setTimeout(showQuiz, 800);
+                    } else {
+                        showFeedback("Respuesta incorrecta. ¡Analiza bien!", false);
+                        gameState.score -= 50;
+                    }
+                    updateHUD();
+                };
+                showQuiz();
+            }
+        }
+
+        function nextLevelPrompt() {
+            gameState.completedLevels[gameState.currentLevel] = true;
+            // Desbloquear siguiente nivel en el mapa
+            if (gameState.currentLevel < 4) {
+                const next = gameState.currentLevel + 1;
+                const lock = document.getElementById(`lock-${next}`);
+                const btn = document.getElementById(`btn-${next}`);
+                if (lock) {
+                    lock.classList.remove('opacity-50');
+                    lock.classList.add('border-accent');
+                    btn.innerText = "Jugar";
+                    btn.disabled = false;
+                    btn.className = "btn-sci w-full";
+                }
+            }
+
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <div class="text-center p-8 animate-fade">
+                    <h2 class="text-3xl text-accent mb-4">¡Nivel Completado!</h2>
+                    <p class="mb-8">Has demostrado gran habilidad en esta función química.</p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button onclick="showScreen('screen-levels')" class="btn-sci">Ir al Mapa</button>
+                        ${gameState.currentLevel < 4 ? `<button onclick="startLevel(${gameState.currentLevel + 1})" class="btn-sci" style="border-color: var(--accent); color: var(--accent)">Siguiente Nivel</button>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function finishGame() {
+            document.getElementById('final-score').innerText = gameState.score;
+            showScreen('screen-final');
+        }
+
+        function showScoreboard() {
+            // Un panel simple de puntaje
+            const container = document.getElementById('game-container');
+            showScreen('screen-game');
+            document.getElementById('hud').classList.add('hidden-screen'); // Ocultar HUD para este panel
+            container.innerHTML = `
+                <div class="text-center">
+                    <h2 class="text-3xl text-primary mb-6">Puntaje Actual</h2>
+                    <div class="text-6xl font-orbitron text-accent mb-6">${gameState.score}</div>
+                    <p class="text-gray-400 mb-8">Niveles completados: ${gameState.completedLevels.filter(x => x).length} / 4</p>
+                    <button onclick="showScreen('screen-menu')" class="btn-sci">Volver al Menú</button>
+                </div>
+            `;
+        }
+
+        // Inicializar
+        window.onload = () => {
+            showScreen('screen-menu');
+        };
+    </script>
+</body>
+</html>
